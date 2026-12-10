@@ -115,6 +115,7 @@ body{margin:0;background-color:var(--night);color:var(--ivory);font-family:var(-
 .btn.buy{background:var(--saffron);color:#2b1a04}
 .btn.confirm{background:var(--vermilion);color:var(--ivory)}
 .btn:disabled{opacity:.4;cursor:default}
+.panel button:focus,.panel input:focus{outline:3px solid #fff;outline-offset:2px}
 .btn:focus-visible,.seg button:focus-visible,input:focus-visible,.arena:focus-visible,.mode:focus-visible,.tb:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
 .label{font-size:12px;letter-spacing:.06em;color:var(--ivory-dim);font-weight:700;margin:4px 0 -4px}
 .seg{display:flex;background:var(--night);border-radius:12px;padding:4px;gap:4px}
@@ -290,6 +291,17 @@ input[type=password],input[type=text]{font:inherit;font-size:17px;padding:12px 1
 .bp.lose{color:var(--ivory-dim);text-decoration:line-through;opacity:.7}
 .bp.me{background:rgba(242,165,49,.2)}
 .bp.tbd,.bp.bye{color:var(--ivory-dim);font-weight:400}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.gt{background:var(--night);border-radius:12px;padding:7px 9px;font-size:12.5px;min-width:0}
+.gt.mine{grid-column:1/-1;font-size:14px;border:1.5px solid var(--saffron)}
+.gt h4{margin:0 0 3px;font-size:12.5px;color:var(--saffron)}
+.gt table{width:100%;border-collapse:collapse;table-layout:fixed}
+.gt th,.gt td{padding:1px 3px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt th{color:var(--ivory-dim);font-weight:600;font-size:11px}
+.gt .n{text-align:center;width:2.6em;font-variant-numeric:tabular-nums}
+.gt tr.up td:first-child{color:#a4ec9e}
+.gt tr.me td{font-weight:800;background:rgba(242,165,49,.18)}
+.tlevels{margin:0;padding-inline-start:18px;display:grid;gap:3px;line-height:1.4}
 .boxrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .boxstep{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800}
 .boxstep small{font-size:12px;color:var(--ivory-dim)}
@@ -732,7 +744,7 @@ function beginTurn() {
     G.phase = 'over'; G.showStriker = false; clockStop();
     if (G.tour) {
       G.tour = false;
-      const res = tourMatchEnd(st.winner === 0);
+      const res = tourMatchEnd(st.winner === 0, st.final);
       setCoach(st.winner === 0 ? 'ניצחת את המשחק!' : 'הפסדת את המשחק', '');
       setTimeout(() => { if (tok === G.token) showTourBracket(res); }, 900);
       return;
@@ -1240,6 +1252,7 @@ function boardPic(id) {
   return im.complete && im.naturalWidth ? im : null;
 }
 function currentBoard() {
+  if (G.tour && G.tourBoard) return G.tourBoard;
   if (G.mode === 'ai' || G.mode === 'blitz') return BOARD_BY_LEVEL[G.level] || 'pro';
   if (G.mode === 'online') return 'pro';
   return 'classic';
@@ -1860,7 +1873,7 @@ function cleanWallet(d) {
     boxes: Array.isArray(o.boxes) ? o.boxes.filter(x => ['green', 'blue', 'purple', 'gold'].includes(x)).slice(0, 30) : [],
     mission: o.mission && typeof o.mission === 'object' && typeof o.mission.day === 'string'
       ? { day: o.mission.day, got: Number.isFinite(o.mission.got) ? o.mission.got : 0, done: !!o.mission.done, choice: typeof o.mission.choice === 'string' ? o.mission.choice : null } : null,
-    tour: o.tour && typeof o.tour === 'object' && Array.isArray(o.tour.names) && o.tour.names.length === 16 && Array.isArray(o.tour.rounds) && o.tour.rounds.length ? o.tour : null,
+    tour: o.tour && typeof o.tour === 'object' && o.tour.v === 2 && Array.isArray(o.tour.names) && o.tour.names.length === 32 && Array.isArray(o.tour.groups) && Array.isArray(o.tour.gres) && Array.isArray(o.tour.rounds) ? o.tour : null,
     trophies: Array.isArray(o.trophies) ? o.trophies.filter(x => x && typeof x.d === 'string').slice(-300) : []
   };
 }
@@ -2239,8 +2252,14 @@ function backToLobby() {
 }
 
 /* ---------------- tournaments: vs the computer for coins and a trophy, or online with friends for fun ---------------- */
-const TOUR = { fee: 100, prize: 1000, level: 'medium', size: 16 };
-const BOT_NAMES = ['ראג׳', 'פרייה', 'ארג׳ון', 'מירה', 'ויקרם', 'אנאיה', 'קביר', 'דיה', 'רוהאן', 'סאניה', 'דב', 'לילה', 'אמיט', 'טארה', 'ניל', 'זארה', 'רבי', 'קירן', 'אישה', 'סורג׳'];
+const TOUR = { fee: 100, prize: 1000, size: 32, groups: 8 };
+// computer level per stage: groups and round of 16 easy, quarter and semi medium, the final at the top level
+const TOUR_LEVEL = { groups: 'easy', 8: 'easy', 4: 'medium', 2: 'medium', 1: 'master' };
+const TOUR_BOARD = { groups: 'classic', 8: 'classic', 4: 'pro', 2: 'pro', 1: 'champion' };
+const LEVEL_HE = { novice: 'מתחיל', easy: 'קל', medium: 'בינוני', skilled: 'מיומן', hard: 'קשה', master: 'מאסטר (הכי גבוה)' };
+const GROUP_HE = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳'];
+const BOT_NAMES = ['ראג׳', 'פרייה', 'ארג׳ון', 'מירה', 'ויקרם', 'אנאיה', 'קביר', 'דיה', 'רוהאן', 'סאניה', 'דב', 'לילה', 'אמיט', 'טארה', 'ניל', 'זארה', 'רבי', 'קירן', 'אישה', 'סורג׳',
+  'אדיטי', 'ישאן', 'ריה', 'סמיר', 'קאוויה', 'ויהאן', 'נינה', 'ארנב', 'טניה', 'איהאן', 'שרייה', 'ראהול'];
 const roundName = n => ({ 8: 'שמינית גמר', 4: 'רבע גמר', 2: 'חצי גמר', 1: 'גמר' })[n] || `סיבוב של ${n * 2}`;
 const clone = o => JSON.parse(JSON.stringify(o));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -2289,36 +2308,89 @@ function bracketView(names, rounds, size, me) {
 }
 const activeTour = () => { const t = W$.data.tour; return t && !t.out && !t.champ ? t : null; };
 const myMatch = t => t.rounds[t.rounds.length - 1].find(m => m.a === 0 || m.b === 0);
+// round robin inside a group of 4: which seats meet on each of the 3 match days
+const GROUP_DAYS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+// standings: wins, then point difference, then a fixed random tie-break drawn at the start
+function groupTable(t, g) {
+  const rows = t.groups[g].map(i => ({ i, p: 0, w: 0, d: 0 }));
+  const row = i => rows.find(r => r.i === i);
+  for (const m of t.gres[g]) {
+    const W = row(m.w), L = row(m.w === m.a ? m.b : m.a);
+    W.p++; L.p++; W.w++; W.d += m.d; L.d -= m.d;
+  }
+  return rows.sort((x, y) => y.w - x.w || y.d - x.d || t.tb[y.i] - t.tb[x.i]);
+}
+const tourStage = t => t.stage === 'groups' ? `שלב הבתים · משחק ${t.md + 1} מתוך 3` : roundName(t.rounds[t.rounds.length - 1].length);
+const tourLevel = t => t.stage === 'groups' ? TOUR_LEVEL.groups : TOUR_LEVEL[t.rounds[t.rounds.length - 1].length] || 'medium';
+const tourBoard = t => t.stage === 'groups' ? TOUR_BOARD.groups : TOUR_BOARD[t.rounds[t.rounds.length - 1].length] || 'pro';
+const boardHe = id => BOARDS[id].name;
 function startTournament() {
   if (W$.data.coins < TOUR.fee) { toast(`צריך ${TOUR.fee} מטבעות לטורניר`); return; }
   W$.data.coins -= TOUR.fee;
   const names = [myNick()].concat(shuffle(BOT_NAMES.slice()).slice(0, TOUR.size - 1));
-  W$.data.tour = { names, rounds: [pairUp([...Array(TOUR.size).keys()])], inMatch: false, out: false, champ: false };
+  // you are in group א׳ (seat 0); everyone else is drawn into the 8 groups at random
+  const others = shuffle([...Array(TOUR.size).keys()].slice(1)), groups = [];
+  for (let g = 0; g < TOUR.groups; g++) groups.push(g === 0 ? [0].concat(others.splice(0, 3)) : others.splice(0, 4));
+  W$.data.tour = { v: 2, names, groups, gres: groups.map(() => []), tb: names.map(() => Math.random()), md: 0, stage: 'groups',
+    rounds: [], inMatch: false, out: false, champ: false, lastWon: null };
   saveWallet();
   tourPlay();
 }
 function tourPlay() {
   const t = activeTour(); if (!t) { showTournament(); return; }
-  const m = myMatch(t), opp = m.a === 0 ? m.b : m.a, stage = roundName(t.rounds[t.rounds.length - 1].length);
+  let opp;
+  if (t.stage === 'groups') {
+    const grp = t.groups[0], pair = GROUP_DAYS[t.md].find(p => p.includes(0));
+    opp = grp[pair[0] === 0 ? pair[1] : pair[0]];
+  } else { const m = myMatch(t); opp = m.a === 0 ? m.b : m.a; }
+  const stage = tourStage(t), level = tourLevel(t);
   t.inMatch = true; saveWallet(); // leaving in the middle counts as a loss
-  startLocalGame('ai', '1v1', TOUR.level);
-  G.tour = true; G.names[2] = t.names[opp]; G.settings = { mode: 'tour' };
-  setTeamNames(); updateHud();
-  toast(`${stage} נגד ${t.names[opp]}`);
+  startLocalGame('ai', '1v1', level);
+  G.tour = true; G.tourBoard = tourBoard(t); G.names[2] = t.names[opp]; G.settings = { mode: 'tour' };
+  setTeamNames(); useBoard(); updateHud();
+  toast(`${stage} נגד ${t.names[opp]} · מחשב ${LEVEL_HE[level]} · לוח ${boardHe(G.tourBoard)}`);
 }
-function tourMatchEnd(won) {
+// one match day for every group: yours with your real result, the rest decided off-screen
+function playMatchDay(t, won, diff) {
+  t.groups.forEach((grp, g) => {
+    for (const [x, y] of GROUP_DAYS[t.md]) {
+      const a = grp[x], b = grp[y];
+      const mine = a === 0 || b === 0;
+      const w = mine ? (won ? 0 : (a === 0 ? b : a)) : (Math.random() < .5 ? a : b);
+      t.gres[g].push({ a, b, w, d: mine ? diff : 1 + Math.floor(Math.random() * 9) });
+    }
+  });
+  t.md++;
+}
+// after 3 match days: the top 2 of each group go to the round of 16 (1א׳ v 2ב׳, 1ג׳ v 2ד׳, ... 1ב׳ v 2א׳, ...)
+function closeGroups(t) {
+  const tab = t.groups.map((_, g) => groupTable(t, g).map(r => r.i));
+  const order = [];
+  for (const [x, y] of [[0, 1], [2, 3], [4, 5], [6, 7], [1, 0], [3, 2], [5, 4], [7, 6]]) order.push(tab[x][0], tab[y][1]);
+  t.rounds = [pairUp(order)]; t.stage = 'ko';
+  return tab[0].slice(0, 2).includes(0);
+}
+function tourMatchEnd(won, final) {
   const t = W$.data.tour; if (!t) return 'out';
-  t.inMatch = false;
-  const round = t.rounds[t.rounds.length - 1];
-  for (const m of round) {
-    if (m.w !== null) continue;
-    if (m.a === 0 || m.b === 0) m.w = won ? 0 : (m.a === 0 ? m.b : m.a);
-    else m.w = Math.random() < .5 ? m.a : m.b; // the other matches are decided off-screen
-  }
+  t.inMatch = false; t.lastWon = !!won;
   let res;
-  if (!won) { t.out = true; res = 'out'; }
-  else if (round.length === 1) { t.champ = true; W$.data.coins += TOUR.prize; W$.data.trophies.push({ d: today(), k: 'cpu' }); res = 'champ'; }
-  else { t.rounds.push(nextRound(t.rounds)); res = 'next'; }
+  if (t.stage === 'groups') {
+    const diff = final ? Math.max(1, Math.abs(final[0] - final[1])) : 3;
+    playMatchDay(t, won, diff);
+    if (t.md < 3) res = 'gnext';
+    else if (closeGroups(t)) res = 'gadv';
+    else { t.out = true; res = 'gout'; }
+  } else {
+    const round = t.rounds[t.rounds.length - 1];
+    for (const m of round) {
+      if (m.w !== null) continue;
+      if (m.a === 0 || m.b === 0) m.w = won ? 0 : (m.a === 0 ? m.b : m.a);
+      else m.w = Math.random() < .5 ? m.a : m.b; // the other matches are decided off-screen
+    }
+    if (!won) { t.out = true; res = 'out'; }
+    else if (round.length === 1) { t.champ = true; W$.data.coins += TOUR.prize; W$.data.trophies.push({ d: today(), k: 'cpu' }); res = 'champ'; }
+    else { t.rounds.push(nextRound(t.rounds)); res = 'next'; }
+  }
   W$.data.games += 1; if (won) W$.data.wins += 1;
   saveWallet();
   return res;
@@ -2332,27 +2404,53 @@ function showTournament() {
   openSheet('tourInfo',
     el('div', { class: 'col' },
       el('h2', { text: 'טורניר' }),
-      el('p', { class: 'lead', text: `${TOUR.size} שחקנים, מתחילים משמינית גמר. כל המשחקים נגד המחשב ברמה בינונית. מפסידים פעם אחת — בחוץ.` }),
+      el('p', { class: 'lead', text: `${TOUR.size} שחקנים ב-${TOUR.groups} בתים של 4. בבית משחקים 3 משחקים, ושני הראשונים בכל בית עולים לשמינית הגמר. משם מפסידים פעם אחת — בחוץ.` }),
+      el('p', { class: 'label', text: 'רמת המחשב והלוח בכל שלב' }),
+      el('ul', { class: 'tlevels' },
+        el('li', { text: `שלב הבתים: ${LEVEL_HE[TOUR_LEVEL.groups]} · לוח ${boardHe(TOUR_BOARD.groups)}` }),
+        el('li', { text: `שמינית גמר: ${LEVEL_HE[TOUR_LEVEL[8]]} · לוח ${boardHe(TOUR_BOARD[8])}` }),
+        el('li', { text: `רבע גמר וחצי גמר: ${LEVEL_HE[TOUR_LEVEL[4]]} · לוח ${boardHe(TOUR_BOARD[4])}` }),
+        el('li', { text: `גמר: ${LEVEL_HE[TOUR_LEVEL[1]]} · לוח ${boardHe(TOUR_BOARD[1])}` })),
       el('p', { class: 'bet win', text: `מנצחים בכל הטורניר: ${fmtN(TOUR.prize)} מטבעות וגביע לארון` }),
-      el('p', { class: 'note', text: 'אחרי כל משחק רואים את טבלת הטורניר. יציאה באמצע משחק נחשבת הפסד.' }),
+      el('p', { class: 'note', text: 'אחרי כל משחק רואים את הטבלה. יציאה באמצע משחק נחשבת הפסד.' }),
       start),
     el('div', { class: 'col center' }, trophyEl('gold', 110), el('div', { class: 'boxname', text: `בארון שלך: ${W$.data.trophies.filter(x => x.k !== 'friends').length}` })));
   $('panel').classList.add('split');
 }
+// one group's table; the top 2 are marked green, your row highlighted
+function groupTableEl(t, g, mine) {
+  const tab = groupTable(t, g);
+  const body = tab.map((r, k) => el('tr', { class: (k < 2 ? 'up' : '') + (r.i === 0 ? ' me' : '') },
+    el('td', { text: `${k + 1}. ${t.names[r.i] || 'שחקן'}` }), el('td', { class: 'n', text: String(r.p) }), el('td', { class: 'n', text: String(r.w) }),
+    el('td', { class: 'n', text: (r.d > 0 ? '+' : '') + r.d })));
+  return el('div', { class: 'gt' + (mine ? ' mine' : '') },
+    el('h4', { text: `בית ${GROUP_HE[g]}` + (mine ? ' — הבית שלך' : '') }),
+    el('table', null, el('tr', null, el('th', { text: 'שחקן' }), el('th', { class: 'n', text: 'מש׳' }), el('th', { class: 'n', text: 'נצ׳' }), el('th', { class: 'n', text: 'הפרש' })), ...body));
+}
+function groupsView(t) {
+  const box = el('div', { class: 'groups' });
+  t.groups.forEach((_, g) => box.append(groupTableEl(t, g, g === 0)));
+  return box;
+}
 function showTourBracket(res, forfeit) {
   const t = W$.data.tour; if (!t) { showHome(); return; }
-  const cur = t.rounds[t.rounds.length - 1], stage = roundName(cur.length);
+  const inGroups = t.stage === 'groups' || res === 'gout' || res === 'gadv';
+  const stage = tourStage(t);
   let title, line;
   if (res === 'champ') { title = 'אלוף הטורניר!'; line = `+${fmtN(TOUR.prize)} מטבעות וגביע חדש בארון`; }
   else if (res === 'out') { title = forfeit ? 'יצאת באמצע — הפסד' : 'הודחת'; line = `נעצרת ב${stage}`; }
-  else if (res === 'next') { title = 'ניצחת!'; line = `עולים ל${stage}`; }
-  else { title = 'הטורניר שלך'; line = `המשחק הבא: ${stage}`; }
+  else if (res === 'next') { title = 'ניצחת!'; line = `עולים ל${stage} · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
+  else if (res === 'gnext') { title = forfeit ? 'יצאת באמצע — נרשם הפסד' : t.lastWon ? 'ניצחת!' : 'הפסדת את המשחק'; line = `הבא: ${stage}`; }
+  else if (res === 'gadv') { title = 'עלית משלב הבתים!'; line = `הבא: שמינית גמר · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
+  else if (res === 'gout') { title = 'נשארת בשלב הבתים'; line = 'רק שני הראשונים בכל בית עולים לשמינית הגמר'; }
+  else { title = 'הטורניר שלך'; line = `המשחק הבא: ${stage} · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
   const go = activeTour() ? btn(`למשחק הבא · ${stage}`, '', tourPlay, 'primary') : btn(`טורניר חדש · ${TOUR.fee}`, '', startTournament, 'primary');
   if (!activeTour() && W$.data.coins < TOUR.fee) go.disabled = true;
+  const lose = res === 'out' || res === 'gout' || (res === 'gnext' && !t.lastWon);
   openSheet('bracket',
     el('div', { class: 'bhero' }, res === 'champ' ? trophyEl('gold', 52) : null,
-      el('div', null, el('div', { class: 'big', text: title }), el('p', { class: 'bet ' + (res === 'out' ? 'lose' : 'win'), text: line }))),
-    bracketView(t.names, t.rounds, TOUR.size, 0),
+      el('div', null, el('div', { class: 'big', text: title }), el('p', { class: 'bet ' + (lose ? 'lose' : 'win'), text: line }))),
+    inGroups && res !== 'gadv' ? groupsView(t) : bracketView(t.names, t.rounds, 16, 0),
     el('div', { class: 'row' }, go, btn('ללובי', '', backToLobby, 'quiet')));
   $('panel').classList.add('wide');
 }
@@ -2800,7 +2898,7 @@ function showHome() {
     mode('אונליין', 'עם חברים · קוד חדר', ['#3d8ae6', '#1a4b9a'], showOnline),
     mode('טלפון אחד', '2 או 4 שחקנים', ['#20a7a0', '#0e625e'], showLocal),
     mode('קארום בזק', 'בלי תורות · זכייה עד 50', ['#d6457a', '#7d1740'], showBlitz),
-    mode('טורניר', activeTour() ? `המשך · ${roundName(activeTour().rounds[activeTour().rounds.length - 1].length)}` : `כניסה ${TOUR.fee} · פרס ${fmtN(TOUR.prize)}`, ['#e0a823', '#8a5a00'], showTournament));
+    mode('טורניר', activeTour() ? `המשך · ${tourStage(activeTour())}` : `כניסה ${TOUR.fee} · פרס ${fmtN(TOUR.prize)}`, ['#e0a823', '#8a5a00'], showTournament));
   openSheet('home', top, el('div', { class: 'mid' }, cabinetEl(), arenas), modes);
   // show the richest table you can afford
   if (first) requestAnimationFrame(() => { try { first.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} });
@@ -3122,6 +3220,79 @@ $('menuBtn').addEventListener('click', () => {
   if (sheetOpen && G.mode && G.st.winner === null) closeSheet(); else showHome();
 });
 $('sheet').addEventListener('pointerdown', ensureAudio);
+
+/* ---------------- phone keypad: 4/6 move the striker (or turn the aim), 5/OK aim and shoot, 2/8 power, 0 back/menu, # sound ---------------- */
+const KEY_HELP = 'מקשים: 4/6 כיוון · 8/2 כוח · 5 יורה · 0 ביטול';
+let KA = null; // keypad aim: { ang (degrees, 0 = straight ahead), power 0..1 }
+function keyAimVec() {
+  const r = KA.ang * Math.PI / 180, seat = G.mode === 'blitz' ? 0 : curSeat(G.st), [ux, uy] = rotW(Math.sin(r), -Math.cos(r), seat);
+  return { ux, uy, power: KA.power, pull: 26 + KA.power * MAX_PULL };
+}
+function keyAimShow() { G.grabbing = true; G.aim = keyAimVec(); }
+function keyAimStop() { KA = null; if (!P) { G.grabbing = false; G.aim = null; } $('coachSub').textContent = HOWTO; }
+function keyShoot() {
+  if (!G.placeValid) { toast('הסטרייקר נוגע באסימון — הזז אותו קודם (4/6)'); return; }
+  const A = keyAimVec(); keyAimStop();
+  const sp = 200 + Math.max(.05, A.power) * (VMAX - 200);
+  const seat = G.mode === 'blitz' ? 0 : curSeat(G.st), [x, y] = G.mode === 'blitz' ? (b => [b.x, b.y])(G.simB.find(b => b.i === 19)) : rotW(G.strikerX, BASE_Y, seat);
+  fire({ x, y, vx: A.ux * sp, vy: A.uy * sp }, true);
+}
+const KEYMAP = { ArrowLeft: '4', ArrowRight: '6', ArrowUp: '8', ArrowDown: '2', Enter: '5', ' ': '5', Escape: '0', Backspace: '0', SoftLeft: '0' };
+function menuFocus(step) {
+  const all = [...$('panel').querySelectorAll('button:not([disabled]),input,[tabindex="0"]')].filter(b => b.offsetParent !== null);
+  if (!all.length) return;
+  const i = all.indexOf(document.activeElement);
+  const n = all[i < 0 ? (step > 0 ? 0 : all.length - 1) : (i + step + all.length) % all.length];
+  n.focus(); try { n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+}
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const k = KEYMAP[e.key] || e.key, tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea') { if (k === '0' && e.key === 'Escape') e.target.blur(); return; }
+  if (k === '#') { G.muted = !G.muted; store.set('muted', G.muted); ensureAudio(); toast(G.muted ? 'צלילים: כבויים' : 'צלילים: פועלים'); if (sheetView === 'home') showHome(); e.preventDefault(); return; }
+  if (sheetOpen) { // menus: 2/8/4/6 move between buttons, 5 presses, 0 goes back
+    if (k === '8' || k === '6') { menuFocus(-1); e.preventDefault(); }
+    else if (k === '2' || k === '4') { menuFocus(1); e.preventDefault(); }
+    else if (k === '5') {
+      const a = document.activeElement;
+      if (a && a !== document.body && $('panel').contains(a)) { if (e.key !== 'Enter' && e.key !== ' ') a.click(); }
+      else menuFocus(1);
+      if (e.key !== 'Enter' && e.key !== ' ') e.preventDefault();
+    } else if (k === '0') { if (window.carromBack) window.carromBack(); e.preventDefault(); }
+    return;
+  }
+  if (!'024568'.includes(k) || k.length !== 1) return;
+  ensureAudio();
+  if (KA && !canInput()) keyAimStop();
+  if (k === '0') { if (KA) keyAimStop(); else showHome(); e.preventDefault(); return; }
+  if (!canInput() && !(k !== '5' && !KA && canPlace())) return;
+  e.preventDefault();
+  if (!KA) {
+    if (k === '4' || k === '6') { if (e.target !== placer) setStrikerX(G.strikerX + (k === '4' ? -8 : 8)); return; }
+    if (!canInput()) return;
+    KA = { ang: 0, power: .5 }; keyAimShow(); $('coachSub').textContent = KEY_HELP; return;
+  }
+  if (k === '4') KA.ang = Math.max(-85, KA.ang - 3);
+  else if (k === '6') KA.ang = Math.min(85, KA.ang + 3);
+  else if (k === '8') KA.power = Math.min(1, KA.power + .1);
+  else if (k === '2') KA.power = Math.max(.05, KA.power - .1);
+  else if (k === '5') { keyShoot(); return; }
+  keyAimShow();
+});
+cv.addEventListener('pointerdown', () => { if (KA) keyAimStop(); }, true);
+// Android back button (called by the app): close/return like the X and menu buttons; exit only from the lobby
+window.carromBack = () => {
+  if (KA) { keyAimStop(); return 'ok'; }
+  if (sheetView === 'boot' || sheetView === 'welcome') return 'exit';
+  if (!sheetOpen) { showHome(); return 'ok'; }
+  if (sheetView === 'home') {
+    if (G.mode && G.st.winner === null && G.phase !== 'over') { closeSheet(); return 'ok'; }
+    return 'exit';
+  }
+  if (NO_CLOSE.includes(sheetView)) return 'ok';
+  if (sheetView === 'over' || sheetView === 'mission') backToLobby(); else showHome();
+  return 'ok';
+};
 
 /* ---------------- boot ---------------- */
 new ResizeObserver(() => resize()).observe($('app'));

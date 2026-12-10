@@ -1,6 +1,6 @@
 // Offline cache for the Carrom app. The page itself comes fresh from the internet when
 // possible (so updates arrive right away) and from the cache when offline.
-const CACHE = "carrom-1794512852365";
+const CACHE = "carrom-1796882914004";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/logo.webp", "icons/logo-mark.webp", "boards/classic.webp", "boards/pro.webp", "boards/champion.webp"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
@@ -10,6 +10,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.protocol !== "https:" && url.protocol !== "http:") return;
+  if (url.pathname.endsWith(".apk")) return; // the app download always comes fresh
   const page = url.origin === location.origin && (url.pathname.endsWith("/") || url.pathname.endsWith(".html") || url.pathname.endsWith(".webmanifest"));
   if (page) {
     e.respondWith(fetch(e.request, { cache: "no-store" })

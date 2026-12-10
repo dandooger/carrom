@@ -10,6 +10,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.protocol !== "https:" && url.protocol !== "http:") return;
+  if (url.pathname.endsWith(".apk")) return; // the app download always comes fresh
   const page = url.origin === location.origin && (url.pathname.endsWith("/") || url.pathname.endsWith(".html") || url.pathname.endsWith(".webmanifest"));
   if (page) {
     e.respondWith(fetch(e.request, { cache: "no-store" })
