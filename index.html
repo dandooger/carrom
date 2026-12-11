@@ -17,7 +17,7 @@ body{margin:0;font-size:14px}
 img{max-width:100%}
 [hidden]{display:none!important}
 </style>
-<script>window.CARROM_VERSION = "1796989032602";</script>
+<script>window.CARROM_VERSION = "1796989870234";</script>
 <title>Carrom Israel</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2279,7 +2279,7 @@ function backToLobby() {
 }
 
 /* ---------------- tournaments: vs the computer for coins and a trophy, or online with friends for fun ---------------- */
-const TOUR = { fee: 100, prize: 1000, size: 32, groups: 8 };
+const TOUR = { fee: 1000, prize: 5000, size: 32, groups: 8 };
 // computer level per stage: groups and round of 16 easy, quarter and semi medium, the final at the top level
 const TOUR_LEVEL = { groups: 'easy', 8: 'easy', 4: 'medium', 2: 'medium', 1: 'master' };
 const TOUR_BOARD = { groups: 'classic', 8: 'classic', 4: 'pro', 2: 'pro', 1: 'champion' };
@@ -2365,7 +2365,7 @@ const tourLevel = t => t.stage === 'groups' ? TOUR_LEVEL.groups : TOUR_LEVEL[t.r
 const tourBoard = t => t.stage === 'groups' ? TOUR_BOARD.groups : TOUR_BOARD[t.rounds[t.rounds.length - 1].length] || 'pro';
 const boardHe = id => BOARDS[id].name;
 function showTeamPick() {
-  if (W$.data.coins < TOUR.fee) { toast(`צריך ${TOUR.fee} מטבעות לטורניר`); return; }
+  if (W$.data.coins < TOUR.fee) { toast(`צריך ${fmtN(TOUR.fee)} מטבעות לטורניר`); return; }
   const last = store.get('tourTeam', -1), grid = el('div', { class: 'teams' });
   let lastBtn = null;
   TEAMS.forEach((tm, k) => {
@@ -2376,14 +2376,14 @@ function showTeamPick() {
   });
   openSheet('teamPick',
     el('h2', { text: 'בחר נבחרת' }),
-    el('p', { class: 'note', text: `כל הטורניר אתה משחק בתור הנבחרת שתבחר · כניסה ${TOUR.fee} מטבעות` }),
+    el('p', { class: 'note', text: `כל הטורניר אתה משחק בתור הנבחרת שתבחר · כניסה ${fmtN(TOUR.fee)} מטבעות` }),
     grid);
   $('panel').classList.add('wide');
   if (lastBtn) requestAnimationFrame(() => { try { lastBtn.scrollIntoView({ block: 'center' }); lastBtn.focus(); } catch (e) {} });
 }
 function startTournament(team) {
   if (!(team >= 0 && team < TEAMS.length)) { showTeamPick(); return; }
-  if (W$.data.coins < TOUR.fee) { toast(`צריך ${TOUR.fee} מטבעות לטורניר`); return; }
+  if (W$.data.coins < TOUR.fee) { toast(`צריך ${fmtN(TOUR.fee)} מטבעות לטורניר`); return; }
   W$.data.coins -= TOUR.fee;
   store.set('tourTeam', team);
   const rivals = shuffle([...TEAMS.keys()].filter(k => k !== team)).slice(0, TOUR.size - 1);
@@ -2459,8 +2459,8 @@ function showTournament() {
   const t = W$.data.tour;
   if (t && t.inMatch && !G.tour) { showTourBracket(tourMatchEnd(false), true); return; }
   if (activeTour()) { showTourBracket('resume'); return; }
-  const start = btn(`בחירת נבחרת · כניסה ${TOUR.fee}`, '', showTeamPick, 'primary');
-  if (W$.data.coins < TOUR.fee) { start.disabled = true; start.firstChild.nodeValue = `חסרים ${TOUR.fee - W$.data.coins} מטבעות`; }
+  const start = btn(`בחירת נבחרת · כניסה ${fmtN(TOUR.fee)}`, '', showTeamPick, 'primary');
+  if (W$.data.coins < TOUR.fee) { start.disabled = true; start.firstChild.nodeValue = `חסרים ${fmtN(TOUR.fee - W$.data.coins)} מטבעות`; }
   openSheet('tourInfo',
     el('div', { class: 'col' },
       el('h2', { text: 'טורניר' }),
@@ -2504,7 +2504,7 @@ function showTourBracket(res, forfeit) {
   else if (res === 'gadv') { title = 'עלית משלב הבתים!'; line = `הבא: שמינית גמר · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
   else if (res === 'gout') { title = 'נשארת בשלב הבתים'; line = 'רק שני הראשונים בכל בית עולים לשמינית הגמר'; }
   else { title = `הטורניר של ${t.names[0]}`; line = `המשחק הבא: ${stage} · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
-  const go = activeTour() ? btn(`למשחק הבא · ${stage}`, '', tourPlay, 'primary') : btn(`טורניר חדש · ${TOUR.fee}`, '', showTeamPick, 'primary');
+  const go = activeTour() ? btn(`למשחק הבא · ${stage}`, '', tourPlay, 'primary') : btn(`טורניר חדש · ${fmtN(TOUR.fee)}`, '', showTeamPick, 'primary');
   if (!activeTour() && W$.data.coins < TOUR.fee) go.disabled = true;
   const lose = res === 'out' || res === 'gout' || (res === 'gnext' && !t.lastWon);
   openSheet('bracket',
@@ -2958,7 +2958,7 @@ function showHome() {
     mode('אונליין', 'עם חברים · קוד חדר', ['#3d8ae6', '#1a4b9a'], showOnline),
     mode('טלפון אחד', '2 או 4 שחקנים', ['#20a7a0', '#0e625e'], showLocal),
     mode('קארום בזק', 'בלי תורות · זכייה עד 50', ['#d6457a', '#7d1740'], showBlitz),
-    mode('טורניר', activeTour() ? `המשך · ${tourStage(activeTour())}` : `כניסה ${TOUR.fee} · פרס ${fmtN(TOUR.prize)}`, ['#e0a823', '#8a5a00'], showTournament));
+    mode('טורניר', activeTour() ? `המשך · ${tourStage(activeTour())}` : `כניסה ${fmtN(TOUR.fee)} · פרס ${fmtN(TOUR.prize)}`, ['#e0a823', '#8a5a00'], showTournament));
   openSheet('home', top, el('div', { class: 'mid' }, cabinetEl(), arenas), modes);
   // show the richest table you can afford
   if (first) requestAnimationFrame(() => { try { first.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} });
