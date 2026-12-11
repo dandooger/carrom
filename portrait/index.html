@@ -18,7 +18,7 @@ body{margin:0;font-size:14px}
 img{max-width:100%}
 [hidden]{display:none!important}
 </style>
-<script>window.CARROM_VERSION = "1796882914004"; window.CARROM_PORTRAIT = true;</script>
+<script>window.CARROM_VERSION = "1796989032602"; window.CARROM_PORTRAIT = true;</script>
 <title>Carrom Israel</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -322,6 +322,10 @@ input[type=password],input[type=text]{font:inherit;font-size:17px;padding:12px 1
 .gt .n{text-align:center;width:2.6em;font-variant-numeric:tabular-nums}
 .gt tr.up td:first-child{color:#a4ec9e}
 .gt tr.me td{font-weight:800;background:rgba(242,165,49,.18)}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin-top:6px}
+.nteam{font:inherit;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;padding:8px;border-radius:10px;border:2px solid rgba(255,255,255,.12);background:var(--indigo-2);color:var(--ivory);cursor:pointer;text-align:start}
+.nteam .flag{font-size:20px;line-height:1}.nteam .tname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nteam.last{border-color:var(--saffron)}.nteam:hover,.nteam:focus{border-color:#fff;outline:none}
 .tlevels{margin:0;padding-inline-start:18px;display:grid;gap:3px;line-height:1.4}
 .boxrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .boxstep{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800}
@@ -2284,6 +2288,19 @@ const LEVEL_HE = { novice: 'מתחיל', easy: 'קל', medium: 'בינוני', s
 const GROUP_HE = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳'];
 const BOT_NAMES = ['ראג׳', 'פרייה', 'ארג׳ון', 'מירה', 'ויקרם', 'אנאיה', 'קביר', 'דיה', 'רוהאן', 'סאניה', 'דב', 'לילה', 'אמיט', 'טארה', 'ניל', 'זארה', 'רבי', 'קירן', 'אישה', 'סורג׳',
   'אדיטי', 'ישאן', 'ריה', 'סמיר', 'קאוויה', 'ויהאן', 'נינה', 'ארנב', 'טניה', 'איהאן', 'שרייה', 'ראהול'];
+const TEAMS = [
+  { f: '🇮🇱', n: 'ישראל' }, { f: '🇦🇷', n: 'ארגנטינה' }, { f: '🇧🇷', n: 'ברזיל' }, { f: '🇫🇷', n: 'צרפת' }, { f: '🇩🇪', n: 'גרמניה' },
+  { f: '🇪🇸', n: 'ספרד' }, { f: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', n: 'אנגליה' }, { f: '🇮🇹', n: 'איטליה' }, { f: '🇵🇹', n: 'פורטוגל' }, { f: '🇳🇱', n: 'הולנד' },
+  { f: '🇧🇪', n: 'בלגיה' }, { f: '🇭🇷', n: 'קרואטיה' }, { f: '🇺🇾', n: 'אורוגוואי' }, { f: '🇲🇽', n: 'מקסיקו' }, { f: '🇺🇸', n: 'ארצות הברית' },
+  { f: '🇨🇦', n: 'קנדה' }, { f: '🇯🇵', n: 'יפן' }, { f: '🇰🇷', n: 'דרום קוריאה' }, { f: '🇮🇳', n: 'הודו' }, { f: '🇨🇳', n: 'סין' },
+  { f: '🇦🇺', n: 'אוסטרליה' }, { f: '🇲🇦', n: 'מרוקו' }, { f: '🇪🇬', n: 'מצרים' }, { f: '🇳🇬', n: 'ניגריה' }, { f: '🇸🇳', n: 'סנגל' },
+  { f: '🇬🇭', n: 'גאנה' }, { f: '🇨🇲', n: 'קמרון' }, { f: '🇿🇦', n: 'דרום אפריקה' }, { f: '🇨🇭', n: 'שווייץ' }, { f: '🇦🇹', n: 'אוסטריה' },
+  { f: '🇩🇰', n: 'דנמרק' }, { f: '🇸🇪', n: 'שוודיה' }, { f: '🇳🇴', n: 'נורווגיה' }, { f: '🇫🇮', n: 'פינלנד' }, { f: '🇵🇱', n: 'פולין' },
+  { f: '🇨🇿', n: 'צ׳כיה' }, { f: '🇬🇷', n: 'יוון' }, { f: '🇹🇷', n: 'טורקיה' }, { f: '🇺🇦', n: 'אוקראינה' }, { f: '🇷🇸', n: 'סרביה' },
+  { f: '🇷🇴', n: 'רומניה' }, { f: '🇭🇺', n: 'הונגריה' }, { f: '🇮🇪', n: 'אירלנד' }, { f: '🇨🇴', n: 'קולומביה' }, { f: '🇨🇱', n: 'צ׳ילה' },
+  { f: '🇵🇪', n: 'פרו' }, { f: '🇱🇰', n: 'סרי לנקה' }, { f: '🇵🇰', n: 'פקיסטן' }, { f: '🇧🇩', n: 'בנגלדש' }, { f: '🇲🇻', n: 'המלדיביים' },
+];
+const teamLabel = k => `${TEAMS[k].f} ${TEAMS[k].n}`;
 const roundName = n => ({ 8: 'שמינית גמר', 4: 'רבע גמר', 2: 'חצי גמר', 1: 'גמר' })[n] || `סיבוב של ${n * 2}`;
 const clone = o => JSON.parse(JSON.stringify(o));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -2348,14 +2365,34 @@ const tourStage = t => t.stage === 'groups' ? `שלב הבתים · משחק ${t
 const tourLevel = t => t.stage === 'groups' ? TOUR_LEVEL.groups : TOUR_LEVEL[t.rounds[t.rounds.length - 1].length] || 'medium';
 const tourBoard = t => t.stage === 'groups' ? TOUR_BOARD.groups : TOUR_BOARD[t.rounds[t.rounds.length - 1].length] || 'pro';
 const boardHe = id => BOARDS[id].name;
-function startTournament() {
+function showTeamPick() {
+  if (W$.data.coins < TOUR.fee) { toast(`צריך ${TOUR.fee} מטבעות לטורניר`); return; }
+  const last = store.get('tourTeam', -1), grid = el('div', { class: 'teams' });
+  let lastBtn = null;
+  TEAMS.forEach((tm, k) => {
+    const b = el('button', { class: 'nteam' + (k === last ? ' last' : ''), type: 'button', onclick: () => startTournament(k) },
+      el('span', { class: 'flag', text: tm.f }), el('span', { class: 'tname', text: tm.n }));
+    if (k === last) lastBtn = b;
+    grid.append(b);
+  });
+  openSheet('teamPick',
+    el('h2', { text: 'בחר נבחרת' }),
+    el('p', { class: 'note', text: `כל הטורניר אתה משחק בתור הנבחרת שתבחר · כניסה ${TOUR.fee} מטבעות` }),
+    grid);
+  $('panel').classList.add('wide');
+  if (lastBtn) requestAnimationFrame(() => { try { lastBtn.scrollIntoView({ block: 'center' }); lastBtn.focus(); } catch (e) {} });
+}
+function startTournament(team) {
+  if (!(team >= 0 && team < TEAMS.length)) { showTeamPick(); return; }
   if (W$.data.coins < TOUR.fee) { toast(`צריך ${TOUR.fee} מטבעות לטורניר`); return; }
   W$.data.coins -= TOUR.fee;
-  const names = [myNick()].concat(shuffle(BOT_NAMES.slice()).slice(0, TOUR.size - 1));
+  store.set('tourTeam', team);
+  const rivals = shuffle([...TEAMS.keys()].filter(k => k !== team)).slice(0, TOUR.size - 1);
+  const names = [team].concat(rivals).map(teamLabel);
   // you are in group א׳ (seat 0); everyone else is drawn into the 8 groups at random
   const others = shuffle([...Array(TOUR.size).keys()].slice(1)), groups = [];
   for (let g = 0; g < TOUR.groups; g++) groups.push(g === 0 ? [0].concat(others.splice(0, 3)) : others.splice(0, 4));
-  W$.data.tour = { v: 2, names, groups, gres: groups.map(() => []), tb: names.map(() => Math.random()), md: 0, stage: 'groups',
+  W$.data.tour = { v: 2, team, names, groups, gres: groups.map(() => []), tb: names.map(() => Math.random()), md: 0, stage: 'groups',
     rounds: [], inMatch: false, out: false, champ: false, lastWon: null };
   saveWallet();
   tourPlay();
@@ -2370,9 +2407,9 @@ function tourPlay() {
   const stage = tourStage(t), level = tourLevel(t);
   t.inMatch = true; saveWallet(); // leaving in the middle counts as a loss
   startLocalGame('ai', '1v1', level);
-  G.tour = true; G.tourBoard = tourBoard(t); G.names[2] = t.names[opp]; G.settings = { mode: 'tour' };
+  G.tour = true; G.tourBoard = tourBoard(t); G.names[0] = t.names[0]; G.names[2] = t.names[opp]; G.settings = { mode: 'tour' };
   setTeamNames(); useBoard(); updateHud();
-  toast(`${stage} נגד ${t.names[opp]} · מחשב ${LEVEL_HE[level]} · לוח ${boardHe(G.tourBoard)}`);
+  toast(`${t.names[0]} נגד ${t.names[opp]} · ${stage} · מחשב ${LEVEL_HE[level]} · לוח ${boardHe(G.tourBoard)}`);
 }
 // one match day for every group: yours with your real result, the rest decided off-screen
 function playMatchDay(t, won, diff) {
@@ -2423,12 +2460,12 @@ function showTournament() {
   const t = W$.data.tour;
   if (t && t.inMatch && !G.tour) { showTourBracket(tourMatchEnd(false), true); return; }
   if (activeTour()) { showTourBracket('resume'); return; }
-  const start = btn(`כניסה · ${TOUR.fee} מטבעות`, '', startTournament, 'primary');
+  const start = btn(`בחירת נבחרת · כניסה ${TOUR.fee}`, '', showTeamPick, 'primary');
   if (W$.data.coins < TOUR.fee) { start.disabled = true; start.firstChild.nodeValue = `חסרים ${TOUR.fee - W$.data.coins} מטבעות`; }
   openSheet('tourInfo',
     el('div', { class: 'col' },
       el('h2', { text: 'טורניר' }),
-      el('p', { class: 'lead', text: `${TOUR.size} שחקנים ב-${TOUR.groups} בתים של 4. בבית משחקים 3 משחקים, ושני הראשונים בכל בית עולים לשמינית הגמר. משם מפסידים פעם אחת — בחוץ.` }),
+      el('p', { class: 'lead', text: `בוחרים נבחרת מתוך ${TEAMS.length}, ומשחקים בתור הנבחרת הזאת כל הטורניר. ${TOUR.size} נבחרות ב-${TOUR.groups} בתים של 4. בבית משחקים 3 משחקים, ושני הראשונים בכל בית עולים לשמינית הגמר. משם מפסידים פעם אחת — בחוץ.` }),
       el('p', { class: 'label', text: 'רמת המחשב והלוח בכל שלב' }),
       el('ul', { class: 'tlevels' },
         el('li', { text: `שלב הבתים: ${LEVEL_HE[TOUR_LEVEL.groups]} · לוח ${boardHe(TOUR_BOARD.groups)}` }),
@@ -2449,7 +2486,7 @@ function groupTableEl(t, g, mine) {
     el('td', { class: 'n', text: (r.d > 0 ? '+' : '') + r.d })));
   return el('div', { class: 'gt' + (mine ? ' mine' : '') },
     el('h4', { text: `בית ${GROUP_HE[g]}` + (mine ? ' — הבית שלך' : '') }),
-    el('table', null, el('tr', null, el('th', { text: 'שחקן' }), el('th', { class: 'n', text: 'מש׳' }), el('th', { class: 'n', text: 'נצ׳' }), el('th', { class: 'n', text: 'הפרש' })), ...body));
+    el('table', null, el('tr', null, el('th', { text: 'נבחרת' }), el('th', { class: 'n', text: 'מש׳' }), el('th', { class: 'n', text: 'נצ׳' }), el('th', { class: 'n', text: 'הפרש' })), ...body));
 }
 function groupsView(t) {
   const box = el('div', { class: 'groups' });
@@ -2461,14 +2498,14 @@ function showTourBracket(res, forfeit) {
   const inGroups = t.stage === 'groups' || res === 'gout' || res === 'gadv';
   const stage = tourStage(t);
   let title, line;
-  if (res === 'champ') { title = 'אלוף הטורניר!'; line = `+${fmtN(TOUR.prize)} מטבעות וגביע חדש בארון`; }
+  if (res === 'champ') { title = `${t.names[0]} אלופת הטורניר!`; line = `+${fmtN(TOUR.prize)} מטבעות וגביע חדש בארון`; }
   else if (res === 'out') { title = forfeit ? 'יצאת באמצע — הפסד' : 'הודחת'; line = `נעצרת ב${stage}`; }
   else if (res === 'next') { title = 'ניצחת!'; line = `עולים ל${stage} · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
   else if (res === 'gnext') { title = forfeit ? 'יצאת באמצע — נרשם הפסד' : t.lastWon ? 'ניצחת!' : 'הפסדת את המשחק'; line = `הבא: ${stage}`; }
   else if (res === 'gadv') { title = 'עלית משלב הבתים!'; line = `הבא: שמינית גמר · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
   else if (res === 'gout') { title = 'נשארת בשלב הבתים'; line = 'רק שני הראשונים בכל בית עולים לשמינית הגמר'; }
-  else { title = 'הטורניר שלך'; line = `המשחק הבא: ${stage} · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
-  const go = activeTour() ? btn(`למשחק הבא · ${stage}`, '', tourPlay, 'primary') : btn(`טורניר חדש · ${TOUR.fee}`, '', startTournament, 'primary');
+  else { title = `הטורניר של ${t.names[0]}`; line = `המשחק הבא: ${stage} · מחשב ${LEVEL_HE[tourLevel(t)]} · לוח ${boardHe(tourBoard(t))}`; }
+  const go = activeTour() ? btn(`למשחק הבא · ${stage}`, '', tourPlay, 'primary') : btn(`טורניר חדש · ${TOUR.fee}`, '', showTeamPick, 'primary');
   if (!activeTour() && W$.data.coins < TOUR.fee) go.disabled = true;
   const lose = res === 'out' || res === 'gout' || (res === 'gnext' && !t.lastWon);
   openSheet('bracket',
